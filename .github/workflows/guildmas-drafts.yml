@@ -1,0 +1,38 @@
+name: "Guildmas drafts (2/2)"
+on:
+  workflow_run:              # 链式主通道：自动化 #1 跑完自动唤起本自动化
+    workflows: ["Guildmas briefing (1/2)"]
+    types: [completed]
+  repository_dispatch:       # webhook 触发（外部系统调用，需要 PAT 才能真正触发）
+    types: [guildmas-drafts]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  drafts:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # 把最新简报加工成博客草稿 + X 帖子
+      - name: Generate blog draft and X post
+        run: node scripts/drafts.mjs
+
+      # 可选：用 Droid 润色（同上，需要 FACTORY_API_KEY）
+      # - name: Polish with Droid
+      #   run: droid exec -p prompts/drafts-prompt.md
+
+      - name: Commit and push
+        run: |
+          git config user.name "guildmas-bot"
+          git config user.email "guildmas-bot@users.noreply.github.com"
+          git add drafts
+          git diff --cached --quiet || git commit -m "guildmas: drafts $(date +%F)"
+          git push

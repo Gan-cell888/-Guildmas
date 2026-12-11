@@ -1,0 +1,45 @@
+name: "Guildmas briefing (1/2)"
+on:
+  schedule:
+    - cron: "0 0 * * *"   # 每天 08:00 北京时间（00:00 UTC）
+  workflow_dispatch:      # 可手动触发（演示用）
+
+permissions:
+  contents: write
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # 步骤 1：抓取当日 Guildmas 站点，生成中文简报
+      - name: Generate daily briefing
+        run: node scripts/briefing.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # 可选：如果你有 Factory API Key，可改用 Droid 生成内容（更贴合「Put Droid to work」）
+      # - name: Generate briefing with Droid
+      #   run: droid exec -p prompts/briefing-prompt.md
+      #   env:
+      #     FACTORY_API_KEY: ${{ secrets.FACTORY_API_KEY }}
+
+      - name: Commit and push
+        run: |
+          git config user.name "guildmas-bot"
+          git config user.email "guildmas-bot@users.noreply.github.com"
+          git add briefings
+          git diff --cached --quiet || git commit -m "guildmas: daily briefing $(date +%F)"
+          git push
+
+      # 步骤 2（链式）：发 repository_dispatch 事件，唤起第二个自动化
+      - name: Chain-trigger drafts automation
+        run: node scripts/dispatch.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WORKFLOW_PAT: ${{ secrets.WORKFLOW_PAT }}
