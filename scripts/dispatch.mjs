@@ -1,8 +1,8 @@
 // 链式触发：向本仓库发 repository_dispatch 事件，唤起自动化 #2（webhook 触发）
 const [owner, repo] = (process.env.GITHUB_REPOSITORY || '').split('/');
 const date = new Date().toISOString().slice(0, 10);
-// 注意：GITHUB_TOKEN 发出的事件不会再触发 workflow；外部 webhook 演示需要配置 secrets.WORKFLOW_PAT。
-// 不配 PAT 也没关系——workflow 2 的 workflow_run 触发器会兜底完成链式。
+// 注意：与 push 事件不同，repository_dispatch 即使使用 GITHUB_TOKEN 也能触发 workflow
+//（GitHub 的例外条款）；外部系统调用 webhook 则需要 PAT（如 secrets.WORKFLOW_PAT）。
 const token = process.env.WORKFLOW_PAT || process.env.GITHUB_TOKEN;
 
 if (!owner || !token) {

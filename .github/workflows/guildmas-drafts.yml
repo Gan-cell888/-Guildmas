@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:                # 防止 webhook / workflow_run 双通道同时触发时抙 git push
+  group: guildmas-drafts
+  cancel-in-progress: false
+
 jobs:
   drafts:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
